@@ -1,88 +1,72 @@
-💧 Java Irrigation Management Utility
+import java.util.HashMap;
+import java.util.Map;
+class Crop {
+    private String name;
+    private double smdThreshold;
+    private double etThreshold;
+    private double maxIrrigationDepth;
 
-This repository contains a simple Java program designed to demonstrate the decision-making logic for smart irrigation systems. The utility determines the optimal time and amount for irrigation for various crops based on real-world agricultural metrics.
+    public Crop(String name, double smdThreshold, double etThreshold, double maxIrrigationDepth) {
+        this.name = name;
+        this.smdThreshold = smdThreshold;
+        this.etThreshold = etThreshold;
+        this.maxIrrigationDepth = maxIrrigationDepth;
+    }
+    public String getName() { return name; }
+    public double getSmdThreshold() { return smdThreshold; }
+    public double getEtThreshold() { return etThreshold; }
+    public double getMaxIrrigationDepth() { return maxIrrigationDepth; }
+}
+class SensorData {
+    private double currentSMD;
+    private double cumulativeETc;
 
-The entire logic is contained within the IrrigationTiming.java file, which includes supporting data model classes.
+    public SensorData(double currentSMD, double cumulativeETc) {
+        this.currentSMD = currentSMD;
+        this.cumulativeETc = cumulativeETc;
+    }
+    public double getCurrentSMD() { return currentSMD; }
+    public double getCumulativeETc() { return cumulativeETc; }
+}
+class IrrigationChecker {
 
-⚙️ Logic and Methodology
+    /**
+     * @param crop The crop parameters.
+     * @param data The current sensor readings for that crop.
+     * @return A map containing the decision details.
+     */
+    public static Map<String, Object> checkNeed(Crop crop, SensorData data) {
+        Map<String, Object> result = new HashMap<>();
+        
+        double smd = data.getCurrentSMD();
+        double et = data.getCumulativeETc();
+        
+        result.put("Crop", crop.getName());
+        result.put("Irrigation Needed", "NO");
+        result.put("Reason", "Conditions met. No irrigation needed.");
+        result.put("Amount (mm)", 0.0);
+        if (smd > crop.getSmdThreshold()) {
+            double amount = Math.min(smd, crop.getMaxIrrigationDepth());
+            result.put("Irrigation Needed", "YES");
+            result.put("Reason", String.format("SMD (%.1f mm) exceeds threshold (%.1f mm).", smd, crop.getSmdThreshold()));
+            result.put("Amount (mm)", amount);
+            return result;
+        }
+        if (et >= crop.getEtThreshold()) {
+            double amount = Math.min(et, crop.getMaxIrrigationDepth());
+            result.put("Irrigation Needed", "YES");
+            result.put("Reason", String.format("Cumulative ET (%.1f mm) exceeds threshold (%.1f mm).", et, crop.getEtThreshold()));
+            result.put("Amount (mm)", amount);
+            return result;
+        }
 
-The program uses the Threshold Method based on two primary agricultural indicators to trigger irrigation:
-
-Soil Moisture Deficit (SMD): The amount of water (in millimeters, mm) the soil is currently lacking to reach its optimum capacity.
-
-Cumulative Evapotranspiration (ETc): The total amount of water consumed by the crop since the last irrigation event.
-
-Decision Criteria:
-
-Irrigation is recommended if EITHER of the following conditions is met for a specific crop:
-
-SMD Check: The currentSMD exceeds the crop's predefined smdThreshold.
-
-ETc Check: The cumulativeETc meets or exceeds the crop's predefined etThreshold.
-
-The recommended amount of water to apply is based on the current deficit or consumption, capped at the crop's maxIrrigationDepth to prevent waste or soil saturation.
-
-📁 Code Structure
-
-The program is organized using three classes:
-
-Class
-
-Purpose
-
-Key Attributes
-
-Crop
-
-Defines the static, required water parameters for a crop type.
-
-smdThreshold, etThreshold, maxIrrigationDepth
-
-SensorData
-
-Represents the real-time input data from field sensors.
-
-currentSMD, cumulativeETc
-
-IrrigationChecker
-
-Contains the static method (checkNeed) for executing the decision logic.
-
-N/A
-
-IrrigationTiming
-
-The main execution class; defines the data and prints the results.
-
-Contains main method.
-
-🚀 How to Run
-
-Prerequisites
-
-Java Development Kit (JDK) 8 or newer installed.
-
-Execution
-
-Save the Code: Save the complete Java code into a single file named IrrigationTiming.java.
-
-Compile: Open your terminal or command prompt and compile the Java source file:
-
-javac IrrigationTiming.java
-
-
-Run: Execute the compiled class:
-
-java IrrigationTiming
-
-
-📊 Example Output
-
-The program will output a formatted table showing the irrigation status for each defined crop, based on the simulated sensor data:
-
---- Crop Irrigation Status ---
-CROP       | IRRIGATION NEEDED    | REASON                                                                   | AMOUNT (mm)    
-----------------------------------------------------------------------------------------------------------------------------------------------------
-Corn       | YES                  | SMD (45.0 mm) exceeds threshold (40.0 mm).                               | 45.0           
-Wheat      | YES                  | Cumulative ET (36.0 mm) exceeds threshold (35.0 mm).                     | 36.0           
-Tomato     | NO                   | Conditions met. No irrigation needed.                                    | 0.0           
+        return result;
+    }
+}
+public class IrrigationTiming {
+    public static void main(String[] args) {
+        Map<String, Crop> cropLibrary = new HashMap<>();
+        cropLibrary.put("Corn", new Crop("Corn", 40.0, 25.0, 50.0));
+        cropLibrary.put("Wheat", new Crop("Wheat", 60.0, 35.0, 4));
+    }
+}
